@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CUBE 查詢">
+<title>CUBE 卡小樹點查詢</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #F5F5F4; color: #1C1C1E; min-height: 100vh; }
+.top-bar { background: #fff; border-bottom: 0.5px solid #E0E0DE; padding: 14px 16px 10px; position: sticky; top: 0; z-index: 10; }
+.top-bar h1 { font-size: 17px; font-weight: 600; }
+.top-bar p { font-size: 12px; color: #888; margin-top: 2px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #1D9E75; margin-right: 6px; vertical-align: 2px; }
+.content { padding: 12px 16px; max-width: 480px; margin: 0 auto; }
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.stat-card { background: #fff; border-radius: 12px; padding: 10px 10px 8px; text-align: center; }
+.stat-label { font-size: 10px; color: #888; margin-bottom: 3px; }
+.stat-value { font-size: 16px; font-weight: 600; color: #1C1C1E; line-height: 1; }
+.stat-sub { font-size: 10px; color: #aaa; margin-top: 3px; }
+.goal-wrap { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+.goal-label { display: flex; justify-content: space-between; font-size: 11px; color: #888; margin-bottom: 6px; }
+.goal-track { height: 7px; background: #F0F0EE; border-radius: 4px; overflow: hidden; }
+.goal-fill { height: 100%; background: #1D9E75; border-radius: 4px; }
+.goal-tip { font-size: 11px; color: #888; margin-top: 7px; line-height: 1.6; }
+.goal-tip strong { color: #1D9E75; }
+.rate-hint { font-size: 11px; color: #888; background: #F5F5F4; border-radius: 8px; padding: 8px 10px; margin-top: 8px; line-height: 1.8; }
+.rate-hint b { color: #1C1C1E; font-weight: 600; }
+.search-wrap { background: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; display: flex; gap: 8px; align-items: center; }
+.search-wrap input { flex: 1; border: none; outline: none; font-size: 16px; background: transparent; color: #1C1C1E; }
+.search-wrap input::placeholder { color: #B0B0AE; }
+.search-btn { background: #1D9E75; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.search-btn:active { background: #0F6E56; }
+.result-area { margin-bottom: 14px; }
+.result-empty { background: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; color: #B0B0AE; font-size: 14px; }
+.result-empty svg { display: block; margin: 0 auto 8px; opacity: 0.4; }
+.result-card { background: #fff; border-radius: 12px; padding: 14px; }
+.match-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.match-name { font-size: 17px; font-weight: 600; }
+.match-rate { font-size: 30px; font-weight: 700; color: #1D9E75; line-height: 1; text-align: right; }
+.match-rate-unit { font-size: 12px; color: #888; text-align: right; }
+.match-note { font-size: 12px; color: #666; line-height: 1.7; margin-bottom: 10px; }
+.scheme-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-bottom: 8px; }
+.s-集精選 { background: #E1F5EE; color: #0F6E56; }
+.s-趣旅行 { background: #E6F1FB; color: #185FA5; }
+.s-玩數位 { background: #EEEDFE; color: #3C3489; }
+.s-樂饗購 { background: #FAEEDA; color: #854F0B; }
+.s-台塑家 { background: #EAF3DE; color: #27500A; }
+.s-全支付 { background: #FAECE7; color: #712B13; }
+.s-慶生月 { background: #FBEAF0; color: #993556; }
+.s-童樂匯 { background: #E6F1FB; color: #0C447C; }
+.action-box { background: #F5F5F4; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+.action-title { font-size: 12px; font-weight: 600; color: #1C1C1E; margin-bottom: 4px; }
+.action-step { font-size: 12px; color: #555; line-height: 1.7; }
+.action-step span { color: #1D9E75; font-weight: 600; }
+.multi-list { display: flex; flex-direction: column; gap: 8px; }
+.multi-item { background: #fff; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.multi-item:active { background: #F5F5F4; }
+.multi-name { font-size: 15px; font-weight: 500; }
+.multi-scheme { font-size: 12px; color: #888; margin-top: 2px; }
+.multi-rate { font-size: 22px; font-weight: 700; color: #1D9E75; }
+.no-result { background: #fff; border-radius: 12px; padding: 16px; }
+.no-result-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.no-result-body { font-size: 13px; color: #666; line-height: 1.7; }
+.section-title { font-size: 11px; font-weight: 600; color: #888; letter-spacing: 0.05em; text-transform: uppercase; margin: 14px 0 8px; }
+.tips-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.tip-card { background: #fff; border-radius: 12px; padding: 12px; }
+.tip-scheme { font-size: 10px; color: #888; margin-bottom: 4px; }
+.tip-desc { font-size: 12px; font-weight: 500; color: #1C1C1E; line-height: 1.5; }
+.tip-rate { font-size: 13px; font-weight: 700; color: #1D9E75; margin-top: 5px; }
+.bottom-links { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.link-btn { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 12px; padding: 13px 14px; text-decoration: none; color: #1C1C1E; font-size: 14px; font-weight: 500; }
+.link-btn:active { background: #F5F5F4; }
+.link-arrow { color: #B0B0AE; font-size: 16px; }
+.update-panel { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 24px; display: none; }
+.update-panel.show { display: block; }
+.update-panel p { font-size: 13px; color: #555; line-height: 1.8; }
+.update-panel b { color: #1C1C1E; }
+.toggle-update { display: block; width: 100%; background: #fff; border: 0.5px solid #E0E0DE; border-radius: 12px; padding: 12px; text-align: center; font-size: 13px; color: #888; cursor: pointer; margin-bottom: 8px; }
+.toggle-update:active { background: #F5F5F4; }
+.multi-header { margin-bottom: 8px; font-size: 13px; color: #888; }
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <h1><span class="dot"></span>CUBE 卡小樹點查詢</h1>
+  <p>輸入通路名稱查詢回饋方案（Level 2）· 資料更新：2026/06</p>
+</div>
+<div class="content">
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">目前點數</div>
+      <div class="stat-value">12,969</div>
+      <div class="stat-sub">小樹點</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">目標點數</div>
+      <div class="stat-value">54,000</div>
+      <div class="stat-sub">歐洲商務艙高標</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">還需累積</div>
+      <div class="stat-value">~41,031</div>
+      <div class="stat-sub">約22個月 (3%通路月刷3萬)</div>
+    </div>
+  </div>
+
+  <div class="goal-wrap">
+    <div class="goal-label"><span>累積進度</span><span id="pct-label">40%</span><span>目標 54,000</span></div>
+    <div class="goal-track"><div class="goal-fill" id="goal-bar" style="width:24%"></div></div>
+    <div class="goal-tip">目標：歐洲商務艙來回 <strong>90,000 哩</strong>（高標），需約 <strong>32,400 小樹點</strong> 轉換<br>換算：360 點 → 1,000 長榮哩程</div>
+    <div class="rate-hint">
+      <b>回饋換算</b>：消費 <b>100 元</b> 在 3% 通路得 <b>3 點</b>，2% 通路得 <b>2 點</b><br>
+      月刷 3 萬（3% 通路）→ 每月約 <b>900 點</b> → 約 22 個月達標<br>
+      月刷 5 萬（3% 通路）→ 每月約 <b>1,500 點</b> → 約 13 個月達標
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="q" placeholder="全家、LaLaport、大戶屋、長榮..." />
+    <button class="search-btn" onclick="doSearch()">查詢</button>
+  </div>
+
+  <div id="result-area" class="result-area">
+    <div class="result-empty">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      輸入通路名稱開始查詢
+    </div>
+  </div>
+
+  <div class="section-title">高效累積小樹點的方向</div>
+  <div class="tips-grid">
+    <div class="tip-card">
+      <div class="tip-scheme">趣旅行</div>
+      <div class="tip-desc">機票、訂房、旅行社、高鐵</div>
+      <div class="tip-rate">3% 回饋</div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-scheme">玩數位</div>
+      <div class="tip-desc">蝦皮、momo、Netflix、ChatGPT</div>
+      <div class="tip-rate">3% 回饋</div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-scheme">樂饗購</div>
+      <div class="tip-desc">百貨、餐廳、Uber Eats、藥妝</div>
+      <div class="tip-rate">3% 回饋</div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-scheme">集精選</div>
+      <div class="tip-desc">7-11、全家、全聯、家樂福</div>
+      <div class="tip-rate">2% 固定</div>
+    </div>
+  </div>
+
+  <div class="section-title">快捷連結</div>
+  <div class="bottom-links">
+    <a class="link-btn" href="https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list" target="_blank">
+      <span>🌐 國泰世華 CUBE 卡官方權益頁面</span>
+      <span class="link-arrow">›</span>
+    </a>
+    <a class="link-btn" href="https://www.cathay-cube.com.tw/cathaybk/personal/event/overview/credit-card/bonus/point-exchange/airmiles" target="_blank">
+      <span>✈️ 小樹點兌換航空里程說明</span>
+      <span class="link-arrow">›</span>
+    </a>
+  </div>
+
+  <div class="section-title">資料更新說明</div>
+  <button class="toggle-update" onclick="toggleUpdate()">↻ 如何更新通路資料</button>
+  <div class="update-panel" id="update-panel">
+    <p>
+      CUBE 卡的通路資料每季可能會有調整。<br><br>
+      <b>更新方式：</b><br>
+      1. 到上方「國泰世華官方權益頁面」確認最新通路<br>
+      2. 截圖或複製有異動的通路，傳給 Claude<br>
+      3. 請 Claude 更新這個 HTML 檔案後重新下載取代舊版即可<br><br>
+      <b>目前資料版本：</b>2026 年 6 月，資料來源為國泰世華 CUBE 卡官方網站。
+    </p>
+  </div>
+
+</div>
+<script>
+const DB = [
+  {name:"7-ELEVEN",alt:["7-11","711","小七","7eleven"],s:"集精選",r:2,note:"實體門市，排除菸酒、代收代售、禮券"},
+  {name:"全家便利商店",alt:["全家","family mart","familymart"],s:"集精選",r:2,note:"實體門市，排除菸酒"},
+  {name:"全聯福利中心",alt:["全聯","pxmart"],s:"集精選",r:2,note:"實體門市（不含大全聯）"},
+  {name:"家樂福",alt:["carrefour"],s:"集精選",r:2,note:"量販超市"},
+  {name:"LOPIA台灣",alt:["lopia"],s:"集精選",r:2,note:"量販超市"},
+  {name:"IKEA宜家家居",alt:["ikea","宜家"],s:"集精選",r:2,note:"生活家居"},
+  {name:"台灣中油",alt:["中油","cpc"],s:"集精選",r:2,note:"指定加油，限直營站"},
+  {name:"充電站",alt:["u-power","upower","evoasis","evalue","tail","licharging","ev充電","電動車充電"],s:"集精選",r:2,note:"U-POWER、EVOASIS、EVALUE、TAIL、LiCharging，含透過綠界/藍新支付之交易"},
+  {name:"停車費",alt:["停車","車麻吉","utaggo","utag"],s:"集精選",r:2,note:"車麻吉（不含加油充電）、uTagGo（不含月租停車）"},
+  {name:"ChatGPT",alt:["openai","chat gpt"],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Canva",alt:[],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Claude",alt:["anthropic"],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Cursor",alt:[],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Duolingo",alt:["多鄰國"],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Gamma",alt:[],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Gemini",alt:["google gemini"],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Notion",alt:[],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Perplexity",alt:[],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Speak",alt:[],s:"玩數位",r:3,note:"AI工具"},
+  {name:"Apple媒體服務",alt:["apple tv","apple music","app store","itunes","apple"],s:"玩數位",r:3,note:"含App Store、Apple Music、Apple TV+等"},
+  {name:"Google Play",alt:["google play"],s:"玩數位",r:3,note:"數位平台"},
+  {name:"Disney+",alt:["disney","迪士尼plus"],s:"玩數位",r:3,note:"數位/串流平台"},
+  {name:"Netflix",alt:["網飛"],s:"玩數位",r:3,note:"數位/串流平台"},
+  {name:"Spotify",alt:[],s:"玩數位",r:3,note:"數位/串流平台"},
+  {name:"YouTube Premium",alt:["youtube","yt"],s:"玩數位",r:3,note:"數位/串流平台"},
+  {name:"Max",alt:["hbo max","hbomax"],s:"玩數位",r:3,note:"數位/串流平台"},
+  {name:"蝦皮購物",alt:["蝦皮","shopee"],s:"玩數位",r:3,note:"網購平台"},
+  {name:"momo購物網",alt:["momo"],s:"玩數位",r:3,note:"網購平台"},
+  {name:"PChome 24h購物",alt:["pchome","pc home"],s:"玩數位",r:3,note:"不含儲值及電子票券"},
+  {name:"小樹購",alt:[],s:"玩數位",r:3,note:"不含電子票券"},
+  {name:"Coupang酷澎",alt:["coupang","酷澎"],s:"玩數位",r:3,note:"國際電商（台灣）"},
+  {name:"淘寶/天貓",alt:["淘寶","天貓","taobao","tmall"],s:"玩數位",r:3,note:"國際電商"},
+  {name:"Uber Eats",alt:["ubereats","ue"],s:"樂饗購",r:3,note:"國內外送平台"},
+  {name:"foodpanda",alt:["熊貓","food panda"],s:"樂饗購",r:3,note:"國內外送平台"},
+  {name:"國內餐飲",alt:["餐廳","吃飯","用餐","餐飲","小額支付"],s:"樂饗購",r:3,note:"含透過聯合信用卡小額支付平台之餐廳（SUBWAY、50嵐、八方雲集、拉亞漢堡、% Arabica等），不含餐券"},
+  {name:"麥當勞",alt:["mcdonald","mcd"],s:"樂饗購",r:3,note:"連鎖速食（透過小額支付平台）"},
+  {name:"SUBWAY",alt:["subway"],s:"樂饗購",r:3,note:"連鎖速食（透過小額支付平台）"},
+  {name:"50嵐",alt:["50岚"],s:"樂饗購",r:3,note:"手搖飲（透過小額支付平台）"},
+  {name:"八方雲集",alt:["八方"],s:"樂饗購",r:3,note:"小型餐飲（透過小額支付平台）"},
+  {name:"康是美",alt:["cosmed"],s:"樂饗購",r:3,note:"國內藥妝"},
+  {name:"屈臣氏",alt:["watsons"],s:"樂饗購",r:3,note:"國內藥妝"},
+  {name:"遠東SOGO百貨",alt:["sogo","遠東sogo"],s:"樂饗購",r:3,note:"不含店中櫃（UNIQLO、GU、H&M、ZARA、lululemon等）"},
+  {name:"遠東Garden City",alt:["garden city","遠東garden"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"新光三越",alt:["新光","skm"],s:"樂饗購",r:3,note:"不含SKM Park Outlets高雄草衙；不含店中櫃"},
+  {name:"遠東百貨",alt:["遠東百貨"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"台北101",alt:["101","信義101"],s:"樂饗購",r:3,note:"不含店中櫃（如APPLE STORE）"},
+  {name:"BELLAVITA",alt:["bella vita","貝拉維塔"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"微風廣場",alt:["微風","breeze"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"統一時代台北店",alt:["統一時代"],s:"樂饗購",r:3,note:"不含DREAM PLAZA"},
+  {name:"誠品生活",alt:["誠品","eslite"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"ATT 4 FUN",alt:["att","att4fun"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"京站",alt:["京站時尚廣場"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"美麗華",alt:["miramar"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"NOKE忠泰樂生活",alt:["noke","忠泰"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"大葉高島屋",alt:["高島屋"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"Mitsui Shopping Park LaLaport",alt:["lalaport","三井lalaport","laport"],s:"樂饗購",r:3,note:"南港、台中店"},
+  {name:"宏匯廣場",alt:["宏匯"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"台茂購物中心",alt:["台茂"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"大江國際購物中心",alt:["大江"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"Big City遠東巨城",alt:["big city","巨城"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"中友百貨",alt:["中友"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"廣三SOGO",alt:["廣三"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"南紡購物中心",alt:["南紡"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"耐斯廣場",alt:["耐斯"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"夢時代",alt:["夢時代購物中心"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"漢神百貨",alt:["漢神"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"漢神巨蛋",alt:[],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"新月廣場",alt:["新月"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"CITYLINK",alt:["city link"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"秀泰生活",alt:["秀泰"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"環球購物中心",alt:["環球"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"太平洋百貨",alt:["太平洋"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"華泰名品城",alt:["華泰"],s:"樂饗購",r:3,note:"指定百貨"},
+  {name:"SKM Park",alt:["skm park"],s:"樂饗購",r:3,note:"指定百貨（不含高雄草衙店）"},
+  {name:"MITSUI OUTLET PARK",alt:["mitsui outlet","三井outlet","三井"],s:"樂饗購",r:3,note:"林口、台中港、台南"},
+  {name:"海外實體消費",alt:["海外消費","出國","國外消費","出國用餐","海外","海外刷卡"],s:"趣旅行",r:3,note:"⚠️ 含1.5%國外手續費，實際淨回饋約1.5%。含國外餐飲、飯店到店付款等"},
+  {name:"東京迪士尼樂園",alt:["disney tokyo","東京迪士尼"],s:"趣旅行",r:3,note:"日本指定遊樂園"},
+  {name:"東京華納兄弟哈利波特影城",alt:["哈利波特","harry potter","warner bros"],s:"趣旅行",r:3,note:"日本指定遊樂園"},
+  {name:"大阪環球影城",alt:["usj","universal studios","環球影城"],s:"趣旅行",r:3,note:"日本指定遊樂園"},
+  {name:"Apple錢包交通卡",alt:["suica","pasmo","icoca","交通卡"],s:"趣旅行",r:3,note:"SUICA、PASMO、ICOCA"},
+  {name:"Uber（叫車）",alt:["uber","叫車"],s:"趣旅行",r:3,note:"短程叫車（不含機場接送、長租車、代駕）"},
+  {name:"Grab",alt:[],s:"趣旅行",r:3,note:"指定交通"},
+  {name:"台灣高鐵",alt:["高鐵","thsr"],s:"趣旅行",r:3,note:"指定國內交通"},
+  {name:"yoxi台灣大車隊",alt:["yoxi","大車隊"],s:"趣旅行",r:3,note:"指定交通"},
+  {name:"iRent",alt:[],s:"趣旅行",r:3,note:"指定交通"},
+  {name:"和運租車",alt:["和運"],s:"趣旅行",r:3,note:"指定交通"},
+  {name:"格上租車",alt:["格上"],s:"趣旅行",r:3,note:"指定交通"},
+  {name:"中華航空",alt:["华航","china airlines","華航","CI"],s:"趣旅行",r:3,note:"限航空公司官網/臨櫃/App購票，不含旅行社"},
+  {name:"長榮航空",alt:["eva air","eva","長榮"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"星宇航空",alt:["starlux","jx"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"台灣虎航",alt:["虎航","tigerair"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"國泰航空",alt:["cathay pacific","cx"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"樂桃航空",alt:["peach","樂桃"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"阿聯酋航空",alt:["emirates","ek"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"酷航",alt:["scoot"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"捷星航空",alt:["jetstar"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"日本航空",alt:["jal","jl"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"ANA全日空",alt:["ana","nh"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"亞洲航空",alt:["airasia"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"聯合航空",alt:["united","ua"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"新加坡航空",alt:["singapore airlines","sq"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"越捷航空",alt:["vietjet"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"大韓航空",alt:["korean air","ke"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"達美航空",alt:["delta","dl"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"土耳其航空",alt:["turkish airlines","tk"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"卡達航空",alt:["qatar","qr"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"法國航空",alt:["air france","af"],s:"趣旅行",r:3,note:"限官網/臨櫃/App購票"},
+  {name:"星野集團",alt:["hoshinoya","risonare"],s:"趣旅行",r:3,note:"指定飯店，限官網/臨櫃訂房"},
+  {name:"全球迪士尼飯店",alt:["disney hotel","迪士尼飯店"],s:"趣旅行",r:3,note:"指定飯店"},
+  {name:"東橫INN",alt:["toyoko inn","東橫"],s:"趣旅行",r:3,note:"指定飯店"},
+  {name:"國內飯店住宿",alt:["飯店","訂房","hotel","住宿"],s:"趣旅行",r:3,note:"限飯店官網/臨櫃訂房（不含旅行社）"},
+  {name:"KKday",alt:[],s:"趣旅行",r:3,note:"指定旅遊/訂房平台"},
+  {name:"Klook",alt:[],s:"趣旅行",r:3,note:"指定旅遊/訂房平台"},
+  {name:"Agoda",alt:[],s:"趣旅行",r:3,note:"⚠️ 海外平台有授權時間差，建議延長切換天數"},
+  {name:"Airbnb",alt:["air bnb"],s:"趣旅行",r:3,note:"⚠️ 海外平台有授權時間差，建議延長切換天數"},
+  {name:"Booking.com",alt:["booking"],s:"趣旅行",r:3,note:"⚠️ 海外平台有授權時間差，建議延長切換天數"},
+  {name:"Trip.com",alt:["trip"],s:"趣旅行",r:3,note:"⚠️ 海外平台有授權時間差，建議延長切換天數"},
+  {name:"ezTravel易遊網",alt:["eztravel","易遊網"],s:"趣旅行",r:3,note:"指定旅遊平台"},
+  {name:"雄獅旅遊",alt:["雄獅"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"可樂旅遊",alt:["可樂"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"東南旅遊",alt:["東南"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"五福旅遊",alt:["五福"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"燦星旅遊",alt:["燦星"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"山富旅遊",alt:["山富"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"長汎假期",alt:["長汎"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"鳳凰旅行社",alt:["鳳凰"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"Ezfly易飛網",alt:["ezfly","易飛網"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"理想旅遊",alt:["理想"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"永利旅行社",alt:["永利"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"三賀旅行社",alt:["三賀"],s:"趣旅行",r:3,note:"指定旅行社（限直營）"},
+  {name:"台塑石油",alt:["台塑加油"],s:"台塑家",r:2,note:"加油站，限實體卡/Apple Pay/Samsung Pay/Google Pay/台塑石油Pay/Garmin Pay"},
+  {name:"台亞加油站",alt:["台亞"],s:"台塑家",r:2,note:"加油站"},
+  {name:"福懋加油站",alt:["福懋"],s:"台塑家",r:2,note:"加油站"},
+  {name:"統一速邁樂",alt:["速邁樂"],s:"台塑家",r:2,note:"加油站（限本島）"},
+  {name:"台塑生醫",alt:[],s:"台塑家",r:2,note:"實體門市"},
+  {name:"長庚生技",alt:[],s:"台塑家",r:2,note:"實體門市"},
+  {name:"台塑蔬菜",alt:[],s:"台塑家",r:2,note:"實體門市"},
+  {name:"台塑購物網",alt:[],s:"台塑家",r:2,note:"線上通路"},
+  {name:"萊爾富",alt:["hi-life","hilife"],s:"台塑家",r:2,note:"指定超商實體門市"},
+  {name:"全支付",alt:["pxpayplus","px pay plus"],s:"全支付",r:2,note:"需切換「全支付」方案，並以全支付綁定CUBE卡消費。含全聯/大全聯"},
+  {name:"錢櫃KTV",alt:["錢櫃","cashbox"],s:"慶生月",r:10,note:"⚠️ 壽星生日當月專屬，需切換「慶生月」方案"},
+  {name:"好樂迪KTV",alt:["好樂迪","holiday ktv"],s:"慶生月",r:10,note:"⚠️ 壽星生日當月專屬，需切換「慶生月」方案"},
+  {name:"星聚點KTV",alt:["星聚點"],s:"慶生月",r:10,note:"⚠️ 壽星生日當月專屬，需切換「慶生月」方案"},
+  {name:"享溫馨KTV",alt:["享溫馨"],s:"慶生月",r:10,note:"⚠️ 壽星生日當月專屬，需切換「慶生月」方案"},
+  {name:"PlayStation",alt:["ps","psn","ps5","ps4"],s:"慶生月",r:10,note:"⚠️ 壽星生日當月專屬"},
+  {name:"Nintendo",alt:["任天堂","switch"],s:"慶生月",r:10,note:"⚠️ 壽星生日當月專屬"},
+  {name:"巴哈姆特動畫瘋",alt:["巴哈姆特","巴哈","動畫瘋"],s:"慶生月",r:10,note:"⚠️ 壽星生日當月專屬"},
+  {name:"FunNow",alt:["funnow"],s:"慶生月",r:3.5,note:"⚠️ 壽星生日當月專屬，3.5%回饋"},
+  {name:"雞湯大叔",alt:[],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格（持卡人與未成年子女同持國泰帳戶）。不適用百貨/飯店內門市"},
+  {name:"YAYOI彌生軒",alt:["yayoi","彌生軒"],s:"童樂匯",r:5,note:"親子餐廳 5%，限街邊店。⚠️ 需符合童樂匯資格"},
+  {name:"大戶屋",alt:["大戶"],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格。不適用百貨/飯店內門市"},
+  {name:"甲蟲秘境",alt:[],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格"},
+  {name:"貳樓",alt:["second floor"],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格"},
+  {name:"大樹先生的家",alt:["大樹先生"],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格"},
+  {name:"Money Jump 媽妳講",alt:["money jump","媽妳講"],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格"},
+  {name:"小島3.5度親子餐廳",alt:["小島"],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格"},
+  {name:"Zone Cafe弄咖啡",alt:["zone cafe","弄咖啡"],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格"},
+  {name:"小院子台食茶館",alt:["小院子"],s:"童樂匯",r:5,note:"親子餐廳 5%。⚠️ 需符合童樂匯資格"},
+  {name:"10mois台灣官網",alt:["10mois"],s:"童樂匯",r:10,note:"嬰幼童品牌官網 10%。⚠️ 需符合童樂匯資格。限台灣官網"},
+  {name:"Mamas&Papas台灣官網",alt:["mamas papas","mamas&papas"],s:"童樂匯",r:10,note:"嬰幼童品牌官網 10%。⚠️ 需符合童樂匯資格。限台灣官網"},
+  {name:"古北町台灣官網",alt:["古北町"],s:"童樂匯",r:10,note:"嬰幼童品牌官網 10%。⚠️ 需符合童樂匯資格。限台灣官網"},
+  {name:"Tiger Family台灣官網",alt:["tiger family"],s:"童樂匯",r:10,note:"嬰幼童品牌官網 10%。⚠️ 需符合童樂匯資格。限台灣官網"},
+  {name:"Little Wonders台灣官網",alt:["little wonders"],s:"童樂匯",r:10,note:"嬰幼童品牌官網 10%。⚠️ 需符合童樂匯資格。限台灣官網"},
+  {name:"Seahorse Originals台灣官網",alt:["seahorse"],s:"童樂匯",r:10,note:"嬰幼童品牌官網 10%。⚠️ 需符合童樂匯資格。限台灣官網"},
+  {name:"朱宗慶打擊樂教學系統",alt:["朱宗慶","打擊樂"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格。限教學課程，排除部分教室"},
+  {name:"雲門舞集舞蹈教室",alt:["雲門","雲門舞集"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格"},
+  {name:"Yamaha音樂教室",alt:["yamaha","山葉"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格。限台灣直營門市及揚昇石牌音樂教室"},
+  {name:"TutorABC Junior",alt:["tutorabc","junior"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格"},
+  {name:"SKI SCHOOL",alt:["ski school","滑雪"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格。限台北及高雄學校"},
+  {name:"Etalking Kids",alt:["etalking"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格"},
+  {name:"iSKI滑雪俱樂部",alt:["iski"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格"},
+  {name:"汐游寶寶",alt:["汐游"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格"},
+  {name:"風城游汐谷",alt:["風城游","汐谷"],s:"童樂匯",r:10,note:"五感體驗課 10%。⚠️ 需符合童樂匯資格"},
+  {name:"麗寶樂園",alt:["麗寶"],s:"童樂匯",r:5,note:"親子育樂 5%。⚠️ 需符合童樂匯資格。限現場或官網購票"},
+  {name:"六福村主題樂園",alt:["六福村","六福"],s:"童樂匯",r:5,note:"親子育樂 5%。⚠️ 需符合童樂匯資格"},
+  {name:"九族文化村",alt:["九族"],s:"童樂匯",r:5,note:"親子育樂 5%。⚠️ 需符合童樂匯資格"},
+  {name:"劍湖山世界",alt:["劍湖山"],s:"童樂匯",r:5,note:"親子育樂 5%。⚠️ 需符合童樂匯資格"},
+  {name:"義大遊樂世界",alt:["義大"],s:"童樂匯",r:5,note:"親子育樂 5%。⚠️ 需符合童樂匯資格"},
+  {name:"小叮噹科學園區",alt:["小叮噹"],s:"童樂匯",r:5,note:"親子育樂 5%。⚠️ 需符合童樂匯資格"},
+  {name:"台北喜來登大飯店",alt:["喜來登"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格。限飯店官網訂房"},
+  {name:"蘭城晶英酒店",alt:["蘭城","蘭城晶英"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"台南晶英酒店",alt:["台南晶英"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"礁溪寒沐酒店",alt:["寒沐","礁溪寒沐"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"大溪笠復威斯汀度假酒店",alt:["威斯汀","大溪威斯汀"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"煙波大飯店新竹湖濱館",alt:["煙波","煙波新竹"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"麗寶福容大飯店",alt:["福容"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"雲品溫泉酒店",alt:["雲品"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"和逸飯店",alt:["和逸"],s:"童樂匯",r:5,note:"親子飯店 5%（台南西門館、桃園館）。⚠️ 需符合童樂匯資格"},
+  {name:"義大皇家酒店",alt:["義大皇家"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"高雄萬豪酒店",alt:["萬豪"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"墾丁凱撒大飯店",alt:["凱撒"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"花蓮遠雄悅來大飯店",alt:["遠雄悅來","遠雄"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"瑞穗天合國際觀光酒店",alt:["瑞穗天合"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"六福莊",alt:[],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"宜蘭礁溪鳳凰酒店",alt:["礁溪鳳凰"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"桃園名人堂花園大飯店",alt:["名人堂"],s:"童樂匯",r:5,note:"親子飯店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"卡多摩嬰童館",alt:["卡多摩"],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格。不含1歲以下奶粉/藥品"},
+  {name:"樂兒屋",alt:[],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"寶齡婦幼館/步步樂",alt:["寶齡","步步樂","bubbuluv"],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"安琪兒婦嬰百貨",alt:["安琪兒"],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"宜兒樂",alt:[],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"麗兒采家",alt:["麗兒"],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"Taobaby濤寶日記",alt:["taobaby","濤寶"],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"俏媽咪",alt:[],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"媽媽好",alt:[],s:"童樂匯",r:5,note:"母嬰用品店 5%。⚠️ 需符合童樂匯資格"},
+  {name:"台北美國學校",alt:["tas","taipei american school"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格。限透過i繳費平台繳學費"},
+  {name:"台北歐洲學校",alt:["tes"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格。限透過i繳費平台"},
+  {name:"台北市私立道明外僑學校",alt:["道明"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+  {name:"馬禮遜學校",alt:["morrison"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+  {name:"康乃薾美國學校",alt:["康乃薾"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+  {name:"台北私立立人國際國小",alt:["立人"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+  {name:"康橋國際學校",alt:["康橋"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+  {name:"華盛頓小學",alt:["華盛頓"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+  {name:"復興實驗高中",alt:["復興"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+  {name:"維多利亞雙語中小學",alt:["維多利亞"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+  {name:"高雄美國學校",alt:["kaohsiung american school"],s:"童樂匯",r:1,note:"指定私校學費 1%。⚠️ 需符合童樂匯資格"},
+];
+
+function norm(s){return(s||"").toLowerCase().replace(/[\s\-·]/g,"");}
+function find(q){const nq=norm(q);if(!nq)return[];return DB.filter(d=>norm(d.name).includes(nq)||d.alt.some(a=>norm(a).includes(nq)));}
+const schemeStep={
+  "集精選":"CUBE App → CUBE 權益方案 → 選「集精選」",
+  "趣旅行":"CUBE App → CUBE 權益方案 → 選「趣旅行」",
+  "玩數位":"CUBE App → CUBE 權益方案 → 選「玩數位」",
+  "樂饗購":"CUBE App → CUBE 權益方案 → 選「樂饗購」",
+  "台塑家":"CUBE App → CUBE 權益方案 → 選「台塑家」",
+  "全支付":"CUBE App → CUBE 權益方案 → 選「全支付」",
+  "慶生月":"CUBE App → CUBE 權益方案 → 選「慶生月」（僅壽星生日當月可切換）",
+  "童樂匯":"CUBE App → CUBE 權益方案 → 選「童樂匯」（需符合資格：持卡人與未成年子女同持國泰帳戶）"
+};
+function badge(s){return`<span class="scheme-tag s-${s}">${s}</span>`;}
+function renderOne(d){
+  return`<div class="result-card">
+    <div class="match-header">
+      <div><div class="match-name">${d.name}</div><div style="margin-top:6px">${badge(d.s)}</div></div>
+      <div><div class="match-rate">${d.r}%</div><div class="match-rate-unit">小樹點回饋</div></div>
+    </div>
+    <div class="match-note">${d.note}</div>
+    <div class="action-box">
+      <div class="action-title">消費前操作</div>
+      <div class="action-step"><span>${schemeStep[d.s]}</span><br>切換後當日所有消費均以此方案計算。</div>
+    </div>
+  </div>`;
+}
+function doSearch(){
+  const q=document.getElementById("q").value.trim();
+  const area=document.getElementById("result-area");
+  if(!q){area.innerHTML="";return;}
+  const res=find(q);
+  if(!res.length){
+    area.innerHTML=`<div class="no-result"><div class="no-result-title">查無「${q}」的回饋通路</div><div class="no-result-body">此通路未在 CUBE 卡指定回饋名單中，消費僅享 <b>一般回饋 0.3%</b>。</div></div>`;
+    return;
+  }
+  if(res.length===1){area.innerHTML=renderOne(res[0]);return;}
+  const items=res.map(d=>`<div class="multi-item" onclick='sel(${JSON.stringify(d.name)})'><div><div class="multi-name">${d.name}</div><div class="multi-scheme">${d.s}</div></div><div class="multi-rate">${d.r}%</div></div>`).join("");
+  area.innerHTML=`<div class="multi-header">找到 ${res.length} 個符合結果，點選查看詳情</div><div class="multi-list">${items}</div>`;
+}
+function sel(name){const d=DB.find(x=>x.name===name);if(d)document.getElementById("result-area").innerHTML=renderOne(d);}
+function toggleUpdate(){
+  const p=document.getElementById("update-panel");
+  p.classList.toggle("show");
+  document.querySelector(".toggle-update").textContent=p.classList.contains("show")?"↑ 收起說明":"↻ 如何更新通路資料";
+}
+document.getElementById("q").addEventListener("keydown",function(e){if(e.key==="Enter"){doSearch();this.blur();}});
+</script>
+</body>
+</html>
